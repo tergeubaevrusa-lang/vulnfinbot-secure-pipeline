@@ -49,7 +49,11 @@ jobs:
       - name: Test Docker container
         run: |
           docker run -d --name vulnfinbot -p 127.0.0.1:5000:5000 vulnfinbot:latest
-          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://localhost:5000/health
+          sleep 5
+          if ! curl --fail --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:5000/health; then
+            docker logs vulnfinbot
+            exit 1
+          fih
 
       - name: Trivy scan
         continue-on-error: true
