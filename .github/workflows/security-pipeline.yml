@@ -1,4 +1,4 @@
-name: Security CI Pipeline
+﻿name: Security CI Pipeline
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
       - name: Build Docker image
         run: docker build -t vulnfinbot:latest .
 
-            - name: Test Docker container
+      - name: Test Docker container
         run: |
           docker run -d --name vulnfinbot -p 127.0.0.1:5000:5000 vulnfinbot:latest
           sleep 10
