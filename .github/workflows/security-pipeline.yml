@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -20,7 +23,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt bandit semgrep
+        run: pip install -r requirements.txt bandit semgrep pip-audit
 
       - name: Run tests
         run: python -m pytest -v
@@ -36,9 +39,34 @@ jobs:
         continue-on-error: true
         run: semgrep scan --config security/semgrep/rules.yml --error --json --output reports/semgrep-report.json app/
 
+      - name: Dependency scan
+        continue-on-error: true
+        run: pip-audit -r requirements.txt -f json -o reports/dependency-report.json
+
+      - name: Build Docker image
+        run: docker build -t vulnfinbot:latest .
+
+      - name: Test Docker container
+        run: |
+          docker run -d --name vulnfinbot -p 127.0.0.1:5000:5000 vulnfinbot:latest
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://localhost:5000/health
+
+      - name: Trivy scan
+        continue-on-error: true
+        run: |
+          docker save -o /tmp/vulnfinbot.tar vulnfinbot:latest
+          docker run --rm \
+            -v /tmp/vulnfinbot.tar:/image.tar:ro \
+            -v "$PWD/reports:/reports" \
+            ghcr.io/aquasecurity/trivy:0.76.2 image \
+            --input /image.tar \
+            --format json \
+            --output /reports/trivy-report.json
+
       - name: Upload security reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: security-reports
           path: reports/
+          retention-days: 30
