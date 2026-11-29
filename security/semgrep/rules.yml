@@ -1,5 +1,6 @@
-venv/
-__pycache__/
-.pytest_cache/
-.env
-reports/*.json
+rules:
+  - id: unsafe-eval
+    pattern: eval(...)
+    message: Unsafe use of eval()
+    languages: [python]
+    severity: ERROR

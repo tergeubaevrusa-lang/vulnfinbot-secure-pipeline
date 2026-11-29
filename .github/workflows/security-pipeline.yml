@@ -20,7 +20,25 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt bandit semgrep
 
       - name: Run tests
         run: python -m pytest -v
+
+      - name: Create reports folder
+        run: mkdir -p reports
+
+      - name: Bandit scan
+        continue-on-error: true
+        run: bandit -r app/ -f json -o reports/bandit-report.json
+
+      - name: Semgrep scan
+        continue-on-error: true
+        run: semgrep scan --config security/semgrep/rules.yml --error --json --output reports/semgrep-report.json app/
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: reports/
